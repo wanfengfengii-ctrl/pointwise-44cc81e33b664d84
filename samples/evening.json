@@ -1,0 +1,20 @@
+{
+  "screening": "evening",
+  "script": [
+    {"beat": 7, "text": "灯光减弱。"},
+    {"beat": 0, "text": "走廊安静下来。"},
+    {"beat": 0, "text": "光照到门上。"},
+    {"beat": 9, "text": "走廊安静下来。"}
+  ],
+  "groups": {
+    "alpha": [
+      {"listener": "1", "receiver": "R1"},
+      {"listener": "2", "receiver": "R2"}
+    ],
+    "beta": [
+      {"listener": "1", "receiver": "R1"},
+      {"listener": "2", "receiver": "R2"},
+      {"listener": "3", "receiver": "R3"}
+    ]
+  }
+}
