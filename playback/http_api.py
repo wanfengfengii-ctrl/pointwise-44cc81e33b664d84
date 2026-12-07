@@ -4,8 +4,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from urllib.parse import parse_qs, urlsplit
 
+from join_common import resolve_join_policy
 from playback.history import ensure_history_schema, get_playback_by_sequence
 from playback.inbox import ensure_inbox_schema
+from playback.joins import ensure_join_schema, register_join, task_receipt_for_query
 from playback.perform import perform_playback
 from playback.receipts import make_receipt, receipt_for_task, serialize_receipt
 from service_core import BusinessError, open_database, require_id, require_ordinal, transaction
@@ -30,7 +32,7 @@ class PlaybackRequestHandler(BaseHTTPRequestHandler):
     def _error(self, error):
         self._reply(error.status, {'error': error.code, 'details': error.details})
 
-    def _read_task(self):
+    def _read_json(self):
         try:
             size = int(self.headers.get('Content-Length', '0'))
             if size < 1:
@@ -44,12 +46,20 @@ class PlaybackRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
-            if self.path != '/tasks':
+            path = urlsplit(self.path).path
+            if path == '/tasks':
+                task = self._read_json()
+                with closing(open_database(self.server.database)) as db:
+                    result = perform_playback(db, task)
+                payload = result if isinstance(result, dict) else serialize_receipt(result)
+                self._reply(200, payload)
+            elif path == '/joins':
+                registration = self._read_json()
+                with closing(open_database(self.server.database)) as db:
+                    summary = register_join(db, registration)
+                self._reply(200, summary)
+            else:
                 raise BusinessError('unknown_route', status=404)
-            task = self._read_task()
-            with closing(open_database(self.server.database)) as db:
-                result = perform_playback(db, task)
-            self._reply(200, serialize_receipt(result))
         except BusinessError as error:
             self._error(error)
 
@@ -64,9 +74,10 @@ class PlaybackRequestHandler(BaseHTTPRequestHandler):
                 if path.path == '/receipts/task':
                     dispatch_id = self._query_id(query, 'dispatch_id')
                     listener = self._query_id(query, 'listener')
-                    result = receipt_for_task(db, screening, dispatch_id, listener)
-                    if result is None:
+                    payload = task_receipt_for_query(db, screening, dispatch_id, listener)
+                    if payload is None:
                         raise BusinessError('task_not_committed', status=404)
+                    self._reply(200, payload)
                 else:
                     raw_sequence = self._query_id(query, 'sequence')
                     try:
@@ -77,8 +88,7 @@ class PlaybackRequestHandler(BaseHTTPRequestHandler):
                     record = get_playback_by_sequence(db, screening, sequence)
                     if record is None:
                         raise BusinessError('playback_not_found', status=404)
-                    result = make_receipt(record)
-            self._reply(200, serialize_receipt(result))
+                    self._reply(200, serialize_receipt(make_receipt(record)))
         except BusinessError as error:
             self._error(error)
 
@@ -90,12 +100,16 @@ class PlaybackRequestHandler(BaseHTTPRequestHandler):
         return require_id(values[0], name)
 
 
-def serve_playback(database, port=0):
+def serve_playback(database, port=0, *, join_policy=None, **options):
     with closing(open_database(database)) as db, transaction(db):
         ensure_history_schema(db)
         ensure_inbox_schema(db)
+        ensure_join_schema(db)
     server = ThreadingHTTPServer(('127.0.0.1', port), PlaybackRequestHandler)
     server.database = database
+    server.join_policy = resolve_join_policy(
+        join_policy or options.get('policy') or options.get('mode') or options.get('caliber'),
+    )
     return server
 
 
@@ -103,8 +117,10 @@ def main():
     parser = argparse.ArgumentParser(description='Run the cinema playback service on loopback.')
     parser.add_argument('--database', required=True)
     parser.add_argument('--port', type=int, default=8081)
+    parser.add_argument('--join-policy', choices=('combine', 'separate'), default=None,
+                        help='published join caliber (defaults to QINGHE_JOIN_POLICY/JOIN_POLICY or combine)')
     args = parser.parse_args()
-    with serve_playback(args.database, args.port) as server:
+    with serve_playback(args.database, args.port, join_policy=args.join_policy) as server:
         print(f'Playback listening on 127.0.0.1:{server.server_port}', flush=True)
         try:
             server.serve_forever()

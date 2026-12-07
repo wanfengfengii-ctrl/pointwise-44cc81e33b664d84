@@ -1,5 +1,6 @@
 from reconciliation.evidence import VerifiedPlayback, verify_receipt
-from service_core import BusinessError, transaction
+from reconciliation.join import accept_join_receipt, find_join_for_dispatch
+from service_core import BusinessError, require_object, transaction
 
 
 def ensure_receipt_schema(db):
@@ -21,7 +22,22 @@ def ensure_receipt_schema(db):
     ''')
 
 
+def _is_join_receipt(db, screening, payload):
+    if not isinstance(payload, dict):
+        return False
+    if 'word_refs' in payload or 'join_id' in payload:
+        return True
+    dispatch_id = payload.get('dispatch_id')
+    listener = payload.get('listener')
+    if not isinstance(dispatch_id, str) or not isinstance(listener, str):
+        return False
+    return find_join_for_dispatch(db, screening, dispatch_id, listener) is not None
+
+
 def accept_receipt(db, client, screening, payload):
+    if _is_join_receipt(db, screening, payload):
+        return accept_join_receipt(db, client, screening, payload)
+
     fact = verify_receipt(db, client, screening, payload)
     # Provenance is immutable. The remote read can finish before taking the venue write lock.
     with transaction(db):

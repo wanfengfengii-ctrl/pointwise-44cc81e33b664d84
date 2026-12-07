@@ -1,0 +1,549 @@
+{
+  "case_id": "qinghe-join-v1",
+  "directory": "/workspace/practice-join",
+  "published_policy": "separate",
+  "rule": "每场一位听众一对；同原耳机；相邻未实播提示；共词逐字相接；后句先到 202；核齐两单词位出处才封册；每段实声只列一次。",
+  "phase1": {
+    "canonical": {
+      "registration": {
+        "screening": "qinghe",
+        "join_id": "J",
+        "first_dispatch": "A",
+        "second_dispatch": "B",
+        "listener": "L",
+        "receiver": "RL",
+        "policy": "separate"
+      },
+      "steps": [
+        {
+          "step": "B_first",
+          "response": {
+            "status": 202,
+            "code": "join_waiting_first"
+          }
+        },
+        {
+          "step": "A_play",
+          "receipt": {
+            "sequence": 1,
+            "cue": 1,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "沿 蓝线",
+            "first_dispatch": "A",
+            "join_id": "J",
+            "dispatch_id": "A",
+            "word_refs": [
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "step": "B_play",
+          "receipt": {
+            "sequence": 2,
+            "cue": 2,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "前行",
+            "first_dispatch": "B",
+            "join_id": "J",
+            "dispatch_id": "B",
+            "word_refs": [
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "step": "accept_A_only",
+          "A_complete": true,
+          "B_pending": [
+            "L"
+          ]
+        }
+      ],
+      "book": {
+        "book_id": "book-qinghe",
+        "screening": "qinghe",
+        "records": [
+          {
+            "sequence": 1,
+            "cue": 1,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "沿 蓝线",
+            "first_dispatch": "A"
+          },
+          {
+            "sequence": 2,
+            "cue": 2,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "前行",
+            "first_dispatch": "B"
+          }
+        ],
+        "joins": [
+          {
+            "join_id": "J",
+            "screening": "qinghe",
+            "listener": "L",
+            "receiver": "RL",
+            "policy": "separate",
+            "first_dispatch": "A",
+            "second_dispatch": "B",
+            "word_refs": {
+              "A": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "B": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "interruption": {
+      "screening": "qinghe-interrupt",
+      "receipts": [
+        {
+          "sequence": 1,
+          "cue": 1,
+          "listener": "L",
+          "receiver": "RL",
+          "text": "沿 蓝线",
+          "first_dispatch": "A",
+          "join_id": "JI",
+          "dispatch_id": "A",
+          "word_refs": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "sequence": 2,
+          "cue": 3,
+          "listener": "L",
+          "receiver": "RL",
+          "text": "暂候",
+          "first_dispatch": "C"
+        },
+        {
+          "sequence": 3,
+          "cue": 2,
+          "listener": "L",
+          "receiver": "RL",
+          "text": "蓝线 前行",
+          "first_dispatch": "B",
+          "join_id": "JI",
+          "dispatch_id": "B",
+          "word_refs": [
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        }
+      ],
+      "forgery_rejected": {
+        "code": "join_receipt_conflict",
+        "status": 409
+      },
+      "book": {
+        "book_id": "book-qinghe-interrupt",
+        "screening": "qinghe-interrupt",
+        "records": [
+          {
+            "sequence": 1,
+            "cue": 1,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "沿 蓝线",
+            "first_dispatch": "A"
+          },
+          {
+            "sequence": 2,
+            "cue": 3,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "暂候",
+            "first_dispatch": "C"
+          },
+          {
+            "sequence": 3,
+            "cue": 2,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "蓝线 前行",
+            "first_dispatch": "B"
+          }
+        ],
+        "joins": [
+          {
+            "join_id": "JI",
+            "screening": "qinghe-interrupt",
+            "listener": "L",
+            "receiver": "RL",
+            "policy": "separate",
+            "first_dispatch": "A",
+            "second_dispatch": "B",
+            "word_refs": {
+              "A": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "B": [
+                [
+                  3,
+                  1
+                ],
+                [
+                  3,
+                  2
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "book_id": "book-qinghe-interrupt"
+    },
+    "other_listener": {
+      "B_word_refs": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "book": {
+        "book_id": "book-qinghe-other",
+        "screening": "qinghe-other",
+        "records": [
+          {
+            "sequence": 1,
+            "cue": 1,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "沿 蓝线",
+            "first_dispatch": "A"
+          },
+          {
+            "sequence": 2,
+            "cue": 3,
+            "listener": "M",
+            "receiver": "RM",
+            "text": "暂候",
+            "first_dispatch": "C"
+          },
+          {
+            "sequence": 3,
+            "cue": 2,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "前行",
+            "first_dispatch": "B"
+          }
+        ],
+        "joins": [
+          {
+            "join_id": "JO",
+            "screening": "qinghe-other",
+            "listener": "L",
+            "receiver": "RL",
+            "policy": "separate",
+            "first_dispatch": "A",
+            "second_dispatch": "B",
+            "word_refs": {
+              "A": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "B": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  1
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "reopen": {
+    "books": {
+      "book-qinghe": {
+        "book_id": "book-qinghe",
+        "screening": "qinghe",
+        "records": [
+          {
+            "sequence": 1,
+            "cue": 1,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "沿 蓝线",
+            "first_dispatch": "A"
+          },
+          {
+            "sequence": 2,
+            "cue": 2,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "前行",
+            "first_dispatch": "B"
+          }
+        ],
+        "joins": [
+          {
+            "join_id": "J",
+            "screening": "qinghe",
+            "listener": "L",
+            "receiver": "RL",
+            "policy": "separate",
+            "first_dispatch": "A",
+            "second_dispatch": "B",
+            "word_refs": {
+              "A": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "B": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  2,
+                  1
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "book-qinghe-interrupt": {
+        "book_id": "book-qinghe-interrupt",
+        "screening": "qinghe-interrupt",
+        "records": [
+          {
+            "sequence": 1,
+            "cue": 1,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "沿 蓝线",
+            "first_dispatch": "A"
+          },
+          {
+            "sequence": 2,
+            "cue": 3,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "暂候",
+            "first_dispatch": "C"
+          },
+          {
+            "sequence": 3,
+            "cue": 2,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "蓝线 前行",
+            "first_dispatch": "B"
+          }
+        ],
+        "joins": [
+          {
+            "join_id": "JI",
+            "screening": "qinghe-interrupt",
+            "listener": "L",
+            "receiver": "RL",
+            "policy": "separate",
+            "first_dispatch": "A",
+            "second_dispatch": "B",
+            "word_refs": {
+              "A": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "B": [
+                [
+                  3,
+                  1
+                ],
+                [
+                  3,
+                  2
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "book-qinghe-other": {
+        "book_id": "book-qinghe-other",
+        "screening": "qinghe-other",
+        "records": [
+          {
+            "sequence": 1,
+            "cue": 1,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "沿 蓝线",
+            "first_dispatch": "A"
+          },
+          {
+            "sequence": 2,
+            "cue": 3,
+            "listener": "M",
+            "receiver": "RM",
+            "text": "暂候",
+            "first_dispatch": "C"
+          },
+          {
+            "sequence": 3,
+            "cue": 2,
+            "listener": "L",
+            "receiver": "RL",
+            "text": "前行",
+            "first_dispatch": "B"
+          }
+        ],
+        "joins": [
+          {
+            "join_id": "JO",
+            "screening": "qinghe-other",
+            "listener": "L",
+            "receiver": "RL",
+            "policy": "separate",
+            "first_dispatch": "A",
+            "second_dispatch": "B",
+            "word_refs": {
+              "A": [
+                [
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "B": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  1
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "join_replayed": {
+      "screening": "qinghe",
+      "join_id": "J",
+      "first_dispatch": "A",
+      "second_dispatch": "B",
+      "listener": "L",
+      "receiver": "RL",
+      "policy": "separate"
+    },
+    "recovered_task_refs": {
+      "A": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "B": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ]
+    }
+  },
+  "assertions": "all documented JOIN.md examples and 409/202 rules verified"
+}

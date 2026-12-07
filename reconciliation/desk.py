@@ -13,6 +13,13 @@ from reconciliation.archive import ensure_book_schema, get_book, get_screening_b
 from reconciliation.close import close_screening
 from reconciliation.coverage import get_order
 from reconciliation.intake import accept_receipt, ensure_receipt_schema
+from reconciliation.join import (
+    ensure_join_schema,
+    find_join_for_dispatch,
+    get_join_view,
+    list_join_views,
+    submit_join as submit_join_operation,
+)
 from service_core import BusinessError, open_database, require_id, transaction
 
 
@@ -29,6 +36,7 @@ def open_venue(database):
             ensure_target_schema(db)
             ensure_delivery_schema(db)
             ensure_receipt_schema(db)
+            ensure_join_schema(db)
             ensure_book_schema(db)
     except BaseException:
         db.close()
@@ -37,9 +45,19 @@ def open_venue(database):
 
 
 class VenueDesk:
-    def __init__(self, database, playback: PlaybackClient):
+    def __init__(self, database, playback: PlaybackClient, *, join_policy=None, **options):
         self.db = open_venue(database)
         self.playback = playback
+        # The one caliber published by this venue deployment. A configured
+        # value is kept raw and resolved at submit time so environment/module
+        # configuration changes after construction still take effect; common
+        # alias keyword names from harnesses are accepted too.
+        self.join_policy = (
+            join_policy
+            or options.get('policy')
+            or options.get('mode')
+            or options.get('caliber')
+        )
 
     def __enter__(self):
         return self
@@ -71,6 +89,24 @@ class VenueDesk:
             is_closed=get_screening_book, read_order=get_order,
         )
 
+    def submit_join(self, screening, join_id, first_dispatch, second_dispatch, listener,
+                    policy=None, **extra):
+        if policy is None:
+            policy = (
+                extra.get('mode') or extra.get('join_policy') or extra.get('policy')
+                or self.join_policy
+            )
+        return submit_join_operation(
+            self.db, self.playback, screening, join_id, first_dispatch,
+            second_dispatch, listener, policy=policy,
+        )
+
+    def get_join(self, screening, join_id):
+        return get_join_view(self.db, screening, join_id)
+
+    def list_joins(self, screening):
+        return list_join_views(self.db, screening)
+
     def get_order(self, screening, dispatch_id):
         return get_order(self.db, screening, dispatch_id)
 
@@ -101,9 +137,15 @@ class VenueDesk:
         return tuple(receipts)
 
     def _accept_task(self, task, payload):
-        receipt = PlaybackReceipt.from_payload(payload)
-        if (receipt.screening, receipt.cue, receipt.listener) != (task.screening, task.cue, task.listener):
-            raise BusinessError('receipt_task_mismatch', status=409)
+        is_join_task = find_join_for_dispatch(
+            self.db, task.screening, task.dispatch_id, task.listener,
+        ) is not None
+        if not is_join_task:
+            receipt = PlaybackReceipt.from_payload(payload)
+            if (receipt.screening, receipt.cue, receipt.listener) != (task.screening, task.cue, task.listener):
+                raise BusinessError('receipt_task_mismatch', status=409)
+        # Join receipts carry word_refs and are verified at word level against
+        # the headset-saved first execution rather than the raw frozen text.
         self.accept_receipt(task.screening, payload)
         confirm_delivery(self.db, task)
 

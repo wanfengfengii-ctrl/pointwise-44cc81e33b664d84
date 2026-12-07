@@ -41,6 +41,9 @@ class PlaybackClient:
     def send_task(self, payload):
         return self._request('POST', '/tasks', payload=payload)
 
+    def register_join(self, payload):
+        return self._request('POST', '/joins', payload=payload)
+
     def fetch_task_receipt(self, screening, dispatch_id, listener):
         query = urlencode({'screening': screening, 'dispatch_id': dispatch_id, 'listener': listener})
         return self._request('GET', '/receipts/task?' + query, absent='task_not_committed')

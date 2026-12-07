@@ -4,6 +4,7 @@ from dispatch.orders import DispatchOrder, get_accepted_order, list_accepted_ord
 from dispatch.targets import OrderTarget, load_order_targets
 from reconciliation.evidence import VerifiedPlayback
 from reconciliation.intake import list_verified_playbacks
+from reconciliation.join import join_order_coverage
 from service_core import BusinessError, require_id
 
 
@@ -13,6 +14,7 @@ class OrderCoverage:
     targets: tuple[OrderTarget, ...]
     verified: tuple[VerifiedPlayback, ...]
     pending: tuple[str, ...]
+    join_basis: tuple = ()
 
     @property
     def complete(self):
@@ -25,6 +27,11 @@ def _fact_index(db, screening):
 
 def _coverage(db, order, facts):
     targets = load_order_targets(db, order.screening, order.dispatch_id)
+    join_coverage = join_order_coverage(db, order, targets, facts)
+    if join_coverage is not None:
+        verified, pending, basis = join_coverage
+        return OrderCoverage(order, targets, verified, pending, basis)
+
     verified = []
     pending = []
     for target in targets:

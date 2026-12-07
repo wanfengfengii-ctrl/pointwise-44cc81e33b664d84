@@ -41,3 +41,16 @@ python3 -B -m playback.http_api --database ./playback.sqlite3 --port 8081
 - `tests/test_audience.py` 覆盖跨组耳机冲突、重复成员及共享绑定的持久化。
 - `tests/test_delivery.py` 通过环回 HTTP 验证正常派发、名单快照、首播归属、回包分次核回、失答和重开、回报隔离及同文案不同任次。夹具可在提交前后分别切断真实 HTTP 响应。
 - `tests/test_closing.py` 验证全部受理单的封册门槛、与新单并发时的事务结果、按实播序保存及重开查册。
+- `tests/test_join.py` 覆盖耳机接句：合播/分播两种口径的 `word_refs` 精确值、后句先到 202、同耳机插话与其他听众隔离、伪引用 409、失答原号续办、重开领原执、409 失格/改参、封册门槛与新册出处、旧册原格式。
+
+## 耳机接句（submit_join）
+
+`desk.submit_join(screening, join_id, first_dispatch, second_dispatch, listener)` 为一场一位听众的两张相邻原单（冻结任次相差一，同拍相邻亦可）登记接句。两单在受理时为该听众固定的耳机（`order_targets` 快照）必须相同；两句均至少两词、以单个半角空格分词且前句末词与后句首词逐字相同；登记时两项提示对该听众均未实播。成功结果含 `screening`、`join_id`、`first_dispatch`、`second_dispatch`、`listener`、`receiver`、`policy`（`combine` 合播或 `separate` 分播）。口径由馆台/耳机服务的 `join_policy` 参数或 `QINGHE_JOIN_POLICY`/`JOIN_POLICY` 环境变量公布（默认 `combine`），也可在调用时以 `policy=` 覆盖。
+
+接句在耳机端 `POST /joins` 持久化后，馆台断联仍可经原入口 `POST /tasks` 投递：后句先到返回 HTTP 202（馆台以 `BusinessError.status == 202` 读取）且无实声；合播在前句首播时合并两句、共词只响一次并同时兑现两单首执；分播仅在后句紧接本听众同一耳机的前句实声时省首词，同耳机插话隔开则念完整后句，其他听众的声音不影响。接句任务回执与 `GET /receipts/task` 额外返回 `join_id`、`dispatch_id` 和按本任务词序排列的 `word_refs`（元素为 `[实声序, 词位]`）。两张原单分别凭耳机保存首执与实声词位核回，核齐才可封册；新册 `records` 仍按实声序每段一条，并附 `joins`（接句号、口径、两单各自 `word_refs`），无接句的旧册仍为原回执列表格式。
+
+`join_demo.py` 按原题演练清河场 A/B 接句（含 202、分次核回、同耳机插话伪引用拒收、C 改送另一听众、重开读册），并输出 `POINTWISE_JOIN_SCENARIO`：
+
+```sh
+python3 -B join_demo.py --directory ./practice-join --policy separate
+```
